@@ -1,4 +1,4 @@
-log_file=agenticai_course2_project_phase1.log
+log_file=agenticai_course2_project_phase1_12242026.log
 > $log_file
 for script in `ls -tr1 *.py`
 do 
