@@ -30,8 +30,9 @@ action_planning_agent = ActionPlanningAgent(openai_api_key, knowledge_action_pla
 persona_product_manager = "You are a Product Manager, you are responsible for defining the user stories for a product."
 knowledge_product_manager = (
     "Stories are defined by writing sentences with a persona, an action, and a desired outcome. "
-    "The sentences always start with: As a "
-    "Write several stories for the product spec below, where the personas are the different users of the product."
+    "The sentences always start with: As a. "
+    "Write only concrete user stories for the Email Router product spec below. "
+    "Do not describe the process of grouping stories, defining personas, or planning features. "
     "Product Spec : \n"
     f"{product_spec}"
 )
@@ -56,6 +57,12 @@ product_manager_evaluation_agent = EvaluationAgent(
 ### Program Manager - Knowledge Augmented Prompt Agent
 persona_program_manager = "You are a Program Manager, you are responsible for defining the features for a product."
 knowledge_program_manager = "Features of a product are defined by organizing similar user stories into cohesive groups."
+
+# Keep the output concrete and product-specific.
+knowledge_program_manager += (
+    " For the Email Router, describe actual ship-ready features such as routing rules, inbox handling, analytics, knowledge base,"
+    " configuration, logging, permissions, and integrations. Do not output meta features about story grouping or persona selection."
+)
 
 # Instantiate a program_manager_knowledge_agent using 'persona_program_manager' and 'knowledge_program_manager'
 program_manager_knowledge_agent = KnowledgeAugmentedPromptAgent(openai_api_key, 
@@ -85,6 +92,12 @@ program_manager_evaluation_agent = EvaluationAgent(openai_api_key,
 # Development Engineer - Knowledge Augmented Prompt Agent
 persona_dev_engineer = "You are a Development Engineer, you are responsible for defining the development tasks for a product."
 knowledge_dev_engineer = "Development tasks are defined by identifying what needs to be built to implement each user story."
+
+# Keep the output concrete and implementation-oriented.
+knowledge_dev_engineer += (
+    " For the Email Router, describe buildable technical tasks such as backend logic, UI components, data model changes,"
+    " APIs, rules engines, tests, deployment, security, and monitoring. Do not output meta tasks about planning or grouping stories."
+)
 
 # Instantiate a development_engineer_knowledge_agent using 'persona_dev_engineer' and 'knowledge_dev_engineer'
 development_engineer_knowledge_agent = KnowledgeAugmentedPromptAgent(openai_api_key, 
@@ -117,9 +130,8 @@ development_engineer_evaluation_agent = EvaluationAgent(openai_api_key,
 routing_agent = RoutingAgent(openai_api_key, {})
 
 # Job function persona support functions
-def product_manager_support_function(query):
-    response = product_manager_knowledge_agent.respond(query)    
-    evaluation = product_manager_evaluation_agent.evaluate(response)
+def product_manager_support_function(query): 
+    evaluation = product_manager_evaluation_agent.evaluate(query)
     return evaluation['final_response']
 
 def program_manager_support_function(query):
@@ -135,17 +147,17 @@ def development_engineer_support_function(query):
 agents = [
     {
         "name":"product manager agent",
-        "description": "Generates user stories according to product specs",
+        "description": "Produces user stories from product specs. Use for persona-based needs, customer outcomes, acceptance-style story statements, and requirement discovery.",
         "func": product_manager_support_function
     },
     {
         "name":"program manager agent",
-        "description": "Defines features for a product",
+        "description": "Groups related user stories into product features. Use for feature naming, feature descriptions, grouping stories into cohesive capabilities, and planning at the feature level.",
         "func": program_manager_support_function
     },
     {
         "name":"development engineer agent",
-        "description": "Defines development tasks for a product",
+        "description": "Breaks features or user stories into implementation tasks. Use for task lists, technical work breakdowns, backend/frontend work, dependencies, testing, and deployment tasks.",
         "func": development_engineer_support_function
     }
 ]
