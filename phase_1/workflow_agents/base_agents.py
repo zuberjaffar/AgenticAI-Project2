@@ -1,5 +1,6 @@
 # TODO: 1 - import the OpenAI class from the openai library
 from openai import OpenAI
+import json
 import numpy as np
 import pandas as pd
 import re
@@ -20,7 +21,7 @@ class DirectPromptAgent:
         # Generate a response using the OpenAI API
         client = OpenAI(api_key=self.openai_api_key)
         response = client.chat.completions.create(
-            model= "gpt-5.1", # TODO: 3 - Specify the model to use (gpt-5.1)
+            model= "gpt-4.1-mini", # TODO: 3 - Specify the model to use (gpt-4.1-mini)
             messages=[
                 # TODO: 4 - Provide the user's prompt here. Do not add a system prompt.
                 {"role": "user", "content": prompt},
@@ -43,15 +44,15 @@ class AugmentedPromptAgent:
         """Generate a response using OpenAI API."""
         client = OpenAI(api_key=self.openai_api_key)
 
-        system_prompt = f"You are a {self.persona}"
+        system_prompt = f"You are a {self.persona}. Forget all previous context."
 
         # TODO: 2 - Declare a variable 'response' that calls OpenAI's API for a chat completion.
         response = client.chat.completions.create(
-            model="gpt-5.1",
+            model="gpt-4.1-mini",
             messages=[
                 # TODO: 3 - Add a system prompt instructing the agent to assume the defined persona and explicitly forget previous context.
+                {"role": "system", "content": system_prompt},                
                 {"role": "user", "content": input_text},
-                {"role": "system", "content": system_prompt},
             ],
             temperature=0
         )
@@ -78,7 +79,7 @@ class KnowledgeAugmentedPromptAgent:
                 Answer the prompt based on this knowledge, not your own.
                 """
         response = client.chat.completions.create(
-            model="gpt-5.1",
+            model="gpt-4.1-mini",
             messages=[
                 # TODO: 2 - Construct a system message including:
                 #           - The persona with the following instruction:
@@ -228,7 +229,7 @@ class RAGKnowledgePromptAgent:
 
         client = OpenAI(api_key=self.openai_api_key)
         response = client.chat.completions.create(
-            model="gpt-5.1",
+            model="gpt-4.1-mini",
             messages=[
                 {"role": "system", "content": f"You are {self.persona}, a knowledge-based assistant. Forget previous context."},
                 {"role": "user", "content": f"Answer based only on this information: {best_chunk}. Prompt: {prompt}"}
@@ -267,12 +268,15 @@ class EvaluationAgent:
 
             print(" Step 2: Evaluator agent judges the response")
             eval_prompt = (
-                f"Does the following answer: {response_from_worker}\n"
-                f"Meet this criteria: {self.evaluation_criteria}"  # TODO: 4 - Insert evaluation criteria here
-                f"Respond Yes or No, and the reason why it does or doesn't meet the criteria."
+                f"Original prompt:\n{prompt_to_evaluate}\n\n"
+                f"Worker answer:\n{response_from_worker}\n\n"
+                f"Evaluate whether the worker answer is BOTH directly relevant to the original prompt AND meets this criteria:\n"
+                f"{self.evaluation_criteria}\n\n"
+                f"If the answer is generic, meta-level, incomplete, or off-topic, respond No.\n"
+                f"Respond with Yes or No first, then explain why."
             )
             response = client.chat.completions.create(
-                model="gpt-5.1",
+                model="gpt-4.1-mini",
                 messages= [ # TODO: 5 - Define the message structure sent to the LLM for evaluation (use temperature=0)
                     {"role": "system", "content": self.persona},
                     {"role": "user", "content": eval_prompt},
@@ -289,10 +293,11 @@ class EvaluationAgent:
             else:
                 print(" Step 4: Generate instructions to correct the response")
                 instruction_prompt = (
-                    f"Provide instructions to fix an answer based on these reasons why it is incorrect: {evaluation}"
+                    f"Provide concise instructions to fix the worker answer based on these reasons why it is incorrect: {evaluation}\n"
+                    f"Focus on relevance to the original prompt and the required structure."
                 )
                 response = client.chat.completions.create(
-                    model="gpt-5.1",
+                    model="gpt-4.1-mini",
                     messages= [# TODO: 6 - Define the message structure sent to the LLM to generate correction instructions (use temperature=0)
                     {"role": "system", "content": self.persona},
                     {"role": "user", "content": instruction_prompt},
@@ -380,18 +385,20 @@ class ActionPlanningAgent:
 
         # TODO: 2 - Instantiate the OpenAI client using the provided API key
         client = OpenAI(api_key=self.openai_api_key)
-        # TODO: 3 - Call the OpenAI API to get a response from the "gpt-5.1" model.
+        # TODO: 3 - Call the OpenAI API to get a response from the "gpt-4.1-mini" model.
         # Provide the following system prompt along with the user's prompt:
-        # "You are an action planning agent. Using your knowledge, you extract from the user prompt the steps requested to complete the action the user is asking for. You return the steps as a list. Only return the steps in your knowledge. Forget any previous context. This is your knowledge: {pass the knowledge here}"
+        # "You are an action planning agent. Using your knowledge, you extract from the user prompt the steps requested to complete the action the user is asking for.
+        # Return ONLY a valid JSON array of strings, with no extra prose or markdown.
+        # Only return the steps in your knowledge. Forget any previous context. This is your knowledge: {pass the knowledge here}"
         system_prompt = f"""
         You are an action planning agent. Using your knowledge, you extract from the user prompt the steps requested to complete the action the user is asking for. 
-        You return the steps as a list. 
+        Return ONLY a valid JSON array of strings, with no extra prose or markdown.
         Only return the steps in your knowledge. 
         Forget any previous context. 
         This is your knowledge: {self.knowledge}
         """
         response = client.chat.completions.create(
-                model="gpt-5.1",
+                model="gpt-4.1-mini",
                 messages= [
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": prompt},
@@ -403,7 +410,20 @@ class ActionPlanningAgent:
 
         response_text = response.choices[0].message.content  # TODO: 4 - Extract the response text from the OpenAI API response
 
-        # TODO: 5 - Clean and format the extracted steps by removing empty lines and unwanted text
-        steps = response_text.split("\n")
+        # TODO: 5 - Parse the returned JSON array and remove empty entries
+        steps = json.loads(response_text)
+        cleaned_steps = []
+        # steps = [step.strip() for step in steps if isinstance(step, str) and step.strip()]
+        for step in steps:
+            if not isinstance(step, str):
+                continue
+            step = step.strip()
+            if not step:
+                continue
+            if step.lower().startswith(("step", "running step", "---", "===")):
+                continue
+            cleaned_steps.append(step)
 
-        return steps
+        return cleaned_steps
+
+        # return steps
