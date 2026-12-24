@@ -20,7 +20,7 @@ class DirectPromptAgent:
         # Generate a response using the OpenAI API
         client = OpenAI(api_key=self.openai_api_key)
         response = client.chat.completions.create(
-            model= "gpt-3.5-turbo", # TODO: 3 - Specify the model to use (gpt-3.5-turbo)
+            model= "gpt-5.1", # TODO: 3 - Specify the model to use (gpt-5.1)
             messages=[
                 # TODO: 4 - Provide the user's prompt here. Do not add a system prompt.
                 {"role": "user", "content": prompt},
@@ -47,7 +47,7 @@ class AugmentedPromptAgent:
 
         # TODO: 2 - Declare a variable 'response' that calls OpenAI's API for a chat completion.
         response = client.chat.completions.create(
-            model="gpt-3.5-turbo",
+            model="gpt-5.1",
             messages=[
                 # TODO: 3 - Add a system prompt instructing the agent to assume the defined persona and explicitly forget previous context.
                 {"role": "user", "content": input_text},
@@ -78,7 +78,7 @@ class KnowledgeAugmentedPromptAgent:
                 Answer the prompt based on this knowledge, not your own.
                 """
         response = client.chat.completions.create(
-            model="gpt-3.5-turbo",
+            model="gpt-5.1",
             messages=[
                 # TODO: 2 - Construct a system message including:
                 #           - The persona with the following instruction:
@@ -228,7 +228,7 @@ class RAGKnowledgePromptAgent:
 
         client = OpenAI(api_key=self.openai_api_key)
         response = client.chat.completions.create(
-            model="gpt-3.5-turbo",
+            model="gpt-5.1",
             messages=[
                 {"role": "system", "content": f"You are {self.persona}, a knowledge-based assistant. Forget previous context."},
                 {"role": "user", "content": f"Answer based only on this information: {best_chunk}. Prompt: {prompt}"}
@@ -272,7 +272,7 @@ class EvaluationAgent:
                 f"Respond Yes or No, and the reason why it does or doesn't meet the criteria."
             )
             response = client.chat.completions.create(
-                model="gpt-3.5-turbo",
+                model="gpt-5.1",
                 messages= [ # TODO: 5 - Define the message structure sent to the LLM for evaluation (use temperature=0)
                     {"role": "system", "content": self.persona},
                     {"role": "user", "content": eval_prompt},
@@ -292,7 +292,7 @@ class EvaluationAgent:
                     f"Provide instructions to fix an answer based on these reasons why it is incorrect: {evaluation}"
                 )
                 response = client.chat.completions.create(
-                    model="gpt-3.5-turbo",
+                    model="gpt-5.1",
                     messages= [# TODO: 6 - Define the message structure sent to the LLM to generate correction instructions (use temperature=0)
                     {"role": "system", "content": self.persona},
                     {"role": "user", "content": instruction_prompt},
@@ -380,7 +380,7 @@ class ActionPlanningAgent:
 
         # TODO: 2 - Instantiate the OpenAI client using the provided API key
         client = OpenAI(api_key=self.openai_api_key)
-        # TODO: 3 - Call the OpenAI API to get a response from the "gpt-3.5-turbo" model.
+        # TODO: 3 - Call the OpenAI API to get a response from the "gpt-5.1" model.
         # Provide the following system prompt along with the user's prompt:
         # "You are an action planning agent. Using your knowledge, you extract from the user prompt the steps requested to complete the action the user is asking for. You return the steps as a list. Only return the steps in your knowledge. Forget any previous context. This is your knowledge: {pass the knowledge here}"
         system_prompt = f"""
@@ -391,7 +391,7 @@ class ActionPlanningAgent:
         This is your knowledge: {self.knowledge}
         """
         response = client.chat.completions.create(
-                model="gpt-3.5-turbo",
+                model="gpt-5.1",
                 messages= [
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": prompt},
