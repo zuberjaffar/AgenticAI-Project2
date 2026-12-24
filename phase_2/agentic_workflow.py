@@ -134,14 +134,12 @@ def product_manager_support_function(query):
     evaluation = product_manager_evaluation_agent.evaluate(query)
     return evaluation['final_response']
 
-def program_manager_support_function(query):
-    response = program_manager_knowledge_agent.respond(query)    
-    evaluation = program_manager_evaluation_agent.evaluate(response)
+def program_manager_support_function(query):   
+    evaluation = program_manager_evaluation_agent.evaluate(query)
     return evaluation['final_response']
 
-def development_engineer_support_function(query):
-    response = development_engineer_knowledge_agent.respond(query)    
-    evaluation = development_engineer_evaluation_agent.evaluate(response)
+def development_engineer_support_function(query): 
+    evaluation = development_engineer_evaluation_agent.evaluate(query)
     return evaluation['final_response']
 
 agents = [
